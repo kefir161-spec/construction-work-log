@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PerformerRole {
+  BRIGADIER
+  WORKER
+  CONTRACTOR
+}
+
+/// Справочник видов работ (предзаполненный список, не свободный ввод).
+model WorkType {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  unit      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  entries WorkLogEntry[]
+
+  @@map("work_types")
+}
+
+/// Запись журнала работ за конкретный день.
+model WorkLogEntry {
+  id                String        @id @default(uuid()) @db.Uuid
+  workDate          DateTime      @db.Date
+  workTypeId        String        @db.Uuid
+  volume            Decimal       @db.Decimal(12, 3)
+  performerFullName String
+  performerRole     PerformerRole
+  comment           String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  workType WorkType @relation(fields: [workTypeId], references: [id], onDelete: Restrict)
+
+  @@index([workDate])
+  @@index([workTypeId])
+  @@map("work_log_entries")
+}
